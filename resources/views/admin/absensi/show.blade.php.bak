@@ -1,0 +1,613 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900">
+                    Detail Presensi
+                </h2>
+
+                <p class="text-sm text-gray-500 mt-1">
+                    Detail data kehadiran intern
+                </p>
+            </div>
+
+            <a
+                href="{{ route('admin.absensi.index') }}"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-50 transition"
+            >
+                ← Kembali
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            {{-- Alert sukses --}}
+            @if (session('success'))
+                <div class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-700">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                {{-- Profil Intern --}}
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+                    <div class="flex flex-col items-center text-center">
+
+                        @if ($absensi->user?->foto)
+                            <img
+                                src="{{ asset('storage/' . $absensi->user->foto) }}"
+                                alt="Foto {{ $absensi->user->name }}"
+                                class="w-28 h-28 rounded-full object-cover border-4 border-gray-100 shadow-sm"
+                            >
+                        @else
+                            <div class="w-28 h-28 rounded-full bg-gray-900 text-white flex items-center justify-center text-3xl font-bold">
+                                {{ strtoupper(substr($absensi->user?->name ?? 'I', 0, 1)) }}
+                            </div>
+                        @endif
+
+                        <h3 class="mt-4 text-xl font-bold text-gray-900">
+                            {{ $absensi->user?->name ?? '-' }}
+                        </h3>
+
+                        <p class="text-sm text-gray-500 mt-1">
+                            {{ $absensi->user?->email ?? '-' }}
+                        </p>
+
+                        <div class="mt-4">
+                            @if ($absensi->status === 'hadir')
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                    Hadir
+                                </span>
+                            @elseif ($absensi->status === 'terlambat')
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                                    Terlambat
+                                </span>
+                            @elseif ($absensi->status === 'izin')
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700">
+                                    Izin
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">
+                                    Tidak Hadir
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Informasi Presensi --}}
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">
+                                Informasi Presensi
+                            </h3>
+
+                            <p class="text-sm text-gray-500 mt-1">
+                                Data kehadiran dan jadwal kerja
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Tanggal
+                            </p>
+
+                            <p class="mt-1 text-sm font-semibold text-gray-900">
+                                {{ $absensi->tanggal?->translatedFormat('d F Y') ?? '-' }}
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Jam Masuk
+                            </p>
+
+                            <p class="mt-1 text-sm font-semibold text-gray-900">
+                                {{ $absensi->jam_masuk ? \Carbon\Carbon::parse($absensi->jam_masuk)->format('H:i') : '-' }}
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Hari
+                            </p>
+
+                            <p class="mt-1 text-sm font-semibold text-gray-900">
+                                {{ $absensi->jadwal?->hari ?? '-' }}
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Shift
+                            </p>
+
+                            <p class="mt-1 text-sm font-semibold text-gray-900">
+                                {{ $absensi->jadwal?->nama ?? '-' }}
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Jam Shift
+                            </p>
+
+                            <p class="mt-1 text-sm font-semibold text-gray-900">
+                                @if ($absensi->jadwal)
+                                    {{ \Carbon\Carbon::parse($absensi->jadwal->jam_mulai)->format('H:i') }}
+                                    -
+                                    {{ \Carbon\Carbon::parse($absensi->jadwal->jam_selesai)->format('H:i') }}
+                                @else
+                                    -
+                                @endif
+                            </p>
+                        </div>
+
+                        <div class="rounded-xl bg-gray-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                Keterlambatan
+                            </p>
+
+                            <p class="mt-1 text-sm font-semibold
+                                {{ $absensi->menit_terlambat > 0 ? 'text-red-600' : 'text-green-600' }}"
+                            >
+                                @if ($absensi->menit_terlambat > 0)
+                                    {{ $absensi->menit_terlambat }} menit
+                                @else
+                                    Tepat waktu
+                                @endif
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+                {{-- Foto Bukti --}}
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+
+                    <h3 class="text-lg font-bold text-gray-900">
+                        Foto Bukti Presensi
+                    </h3>
+
+                    <p class="text-sm text-gray-500 mt-1 mb-5">
+                        Foto yang diambil saat melakukan presensi.
+                    </p>
+
+                    @if ($absensi->foto)
+                        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-gray-50">
+                            <img
+                                src="{{ asset('storage/' . $absensi->foto) }}"
+                                alt="Bukti presensi"
+                                class="w-full max-w-sm max-h-[220px] mx-auto object-contain rounded-xl"
+                            >
+                        </div>
+                    @else
+                        <div class="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-10 text-center">
+                            <p class="text-sm text-gray-500">
+                                Tidak ada foto bukti presensi.
+                            </p>
+                        </div>
+                    @endif
+
+                </div>
+
+
+{{-- VERIFIKASI PRESENSI PULANG --}}
+<div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+
+    <div class="mb-6">
+        <h3 class="text-lg font-bold text-gray-900">
+            Verifikasi Presensi Pulang
+        </h3>
+
+        <p class="text-sm text-gray-500 mt-1">
+            Informasi kepulangan dan pemeriksaan alasan peserta magang.
+        </p>
+    </div>
+
+    @if ($absensi->jam_pulang)
+
+        {{-- INFORMASI KEPULANGAN --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+            <div class="rounded-xl bg-gray-50 p-4">
+                <p class="text-xs font-semibold uppercase text-gray-500">
+                    Jam Pulang
+                </p>
+                <p class="mt-1 text-lg font-bold text-gray-900">
+                    {{ \Carbon\Carbon::parse($absensi->jam_pulang)->format('H:i:s') }}
+                </p>
+            </div>
+
+            <div class="rounded-xl bg-gray-50 p-4">
+                <p class="text-xs font-semibold uppercase text-gray-500">
+                    Status Kepulangan
+                </p>
+                <p class="mt-1 font-bold text-gray-900">
+                    {{ ucfirst(str_replace('_', ' ', $absensi->status_pulang ?? '-')) }}
+                </p>
+            </div>
+
+            <div class="sm:col-span-2 rounded-xl bg-gray-50 p-4">
+                <p class="text-xs font-semibold uppercase text-gray-500">
+                    Alasan Kepulangan
+                </p>
+                <p class="mt-2 text-sm font-semibold text-gray-900">
+                    {{ $absensi->alasan_pulang ?? '-' }}
+                </p>
+
+                <p class="mt-3 text-xs font-semibold uppercase text-gray-500">
+                    Keterangan Tambahan
+                </p>
+                <p class="mt-1 text-sm text-gray-700 whitespace-pre-line">
+                    {{ $absensi->keterangan_pulang ?: 'Tidak ada keterangan tambahan.' }}
+                </p>
+            </div>
+
+        </div>
+
+        {{-- FOTO PULANG --}}
+        <div class="mt-6">
+            <h4 class="font-semibold text-gray-800 mb-3">
+                Foto Bukti Presensi Pulang
+            </h4>
+
+            @if ($absensi->foto_pulang)
+                <div class="rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
+                    <img
+                        src="{{ asset('storage/' . $absensi->foto_pulang) }}"
+                        alt="Foto bukti presensi pulang"
+                        class="w-full max-w-sm max-h-[220px] mx-auto object-contain rounded-xl"
+                    >
+                </div>
+            @else
+                <div class="rounded-xl border border-dashed border-gray-300 p-6 text-center">
+                    <p class="text-sm text-gray-500">
+                        Tidak ada foto presensi pulang.
+                    </p>
+                </div>
+            @endif
+        </div>
+
+        {{-- LOKASI PULANG --}}
+        <div class="mt-6">
+            <h4 class="font-semibold text-gray-800 mb-3">
+                Lokasi Presensi Pulang
+            </h4>
+
+            <div class="rounded-xl bg-gray-50 p-4">
+                <p class="text-sm text-gray-600">
+                    Latitude:
+                    {{ $absensi->latitude_pulang ?? '-' }}
+                </p>
+
+                <p class="text-sm text-gray-600 mt-1">
+                    Longitude:
+                    {{ $absensi->longitude_pulang ?? '-' }}
+                </p>
+
+                <p class="text-sm text-gray-600 mt-1">
+                    Akurasi GPS:
+                    {{ $absensi->akurasi_pulang ?? '-' }} meter
+                </p>
+
+                @if ($absensi->latitude_pulang && $absensi->longitude_pulang)
+                    <a
+                        href="https://www.google.com/maps?q={{ $absensi->latitude_pulang }},{{ $absensi->longitude_pulang }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="mt-4 inline-flex items-center justify-center px-4 py-2 bg-gray-900 text-white text-sm font-semibold rounded-lg hover:bg-gray-800"
+                    >
+                        📍 Lihat Lokasi Pulang
+                    </a>
+                @endif
+            </div>
+        </div>
+
+        {{-- STATUS VERIFIKASI --}}
+        <div class="mt-6 border-t pt-6">
+
+            <h4 class="font-semibold text-gray-800 mb-3">
+                Status Verifikasi
+            </h4>
+
+            @if ($absensi->status_verifikasi_pulang === 'menunggu')
+
+                <div class="mb-5 rounded-xl bg-yellow-50 border border-yellow-200 p-4">
+                    <span class="inline-flex px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
+                        Menunggu Verifikasi
+                    </span>
+
+                    <p class="text-sm text-yellow-800 mt-2">
+                        Peserta meminta izin untuk pulang lebih awal.
+                        Silakan periksa bukti dan alasan kepulangan.
+                    </p>
+                </div>
+
+                @if ($errors->any())
+                    <div class="mb-4 rounded-xl bg-red-50 border border-red-200 p-4">
+                        <ul class="list-disc pl-5 text-sm text-red-700">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                {{-- FORM VERIFIKASI --}}
+                <form
+                    action="{{ route('admin.absensi.verifikasi-pulang', $absensi) }}"
+                    method="POST"
+                    class="space-y-4"
+                    onsubmit="return confirm('Apakah kamu yakin ingin menyimpan hasil verifikasi ini?')"
+                >
+                    @csrf
+                    @method('PUT')
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Keputusan Admin
+                        </label>
+
+                        <select
+                            name="status_verifikasi_pulang"
+                            id="status-verifikasi-pulang"
+                            required
+                            class="w-full rounded-xl border-gray-300 text-sm focus:border-gray-900 focus:ring-gray-900"
+                        >
+                            <option value="">-- Pilih Keputusan --</option>
+                            <option value="disetujui">
+                                Setujui Kepulangan
+                            </option>
+                            <option value="ditolak">
+                                Tolak Kepulangan
+                            </option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Catatan Admin
+                        </label>
+
+                        <textarea
+                            name="catatan_verifikasi_pulang"
+                            id="catatan-verifikasi-pulang"
+                            rows="3"
+                            maxlength="1000"
+                            class="w-full rounded-xl border-gray-300 text-sm focus:border-gray-900 focus:ring-gray-900"
+                            placeholder="Berikan catatan jika diperlukan..."
+                        >{{ old('catatan_verifikasi_pulang') }}</textarea>
+
+                        <p class="text-xs text-gray-500 mt-1">
+                            Catatan wajib diisi jika kepulangan ditolak.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+
+                        <button
+                            type="submit"
+                            class="px-5 py-2.5 bg-green-600 text-white text-sm font-semibold rounded-xl hover:bg-green-700 transition"
+                        >
+                            ✓ Simpan Verifikasi
+                        </button>
+
+                    </div>
+                </form>
+
+            @elseif ($absensi->status_verifikasi_pulang === 'disetujui')
+
+                <div class="rounded-xl bg-green-50 border border-green-200 p-4">
+                    <span class="inline-flex px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
+                        Disetujui
+                    </span>
+                    <p class="text-sm text-green-800 mt-2">
+                        Alasan kepulangan telah disetujui admin.
+                    </p>
+                </div>
+
+            @elseif ($absensi->status_verifikasi_pulang === 'ditolak')
+
+                <div class="rounded-xl bg-red-50 border border-red-200 p-4">
+                    <span class="inline-flex px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">
+                        Ditolak
+                    </span>
+                    <p class="text-sm text-red-800 mt-2">
+                        Alasan kepulangan tidak disetujui.
+                    </p>
+                </div>
+
+            @else
+
+                <div class="rounded-xl bg-gray-50 border border-gray-200 p-4">
+                    <span class="inline-flex px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">
+                        Tidak Memerlukan Verifikasi
+                    </span>
+                    <p class="text-sm text-gray-600 mt-2">
+                        Kepulangan ini tidak memerlukan persetujuan khusus.
+                    </p>
+                </div>
+
+            @endif
+
+            {{-- RIWAYAT VERIFIKASI --}}
+            @if ($absensi->diverifikasi_pulang_pada)
+
+                <div class="mt-5 rounded-xl bg-gray-50 p-4">
+                    <p class="text-xs font-semibold uppercase text-gray-500">
+                        Diverifikasi Oleh
+                    </p>
+
+                    <p class="mt-1 text-sm font-semibold text-gray-900">
+                        {{ $absensi->verifikatorPulang?->name ?? '-' }}
+                    </p>
+
+                    <p class="mt-3 text-xs font-semibold uppercase text-gray-500">
+                        Waktu Verifikasi
+                    </p>
+
+                    <p class="mt-1 text-sm text-gray-700">
+                        {{ $absensi->diverifikasi_pulang_pada->format('d-m-Y H:i:s') }}
+                    </p>
+
+                    <p class="mt-3 text-xs font-semibold uppercase text-gray-500">
+                        Catatan Admin
+                    </p>
+
+                    <p class="mt-1 text-sm text-gray-700 whitespace-pre-line">
+                        {{ $absensi->catatan_verifikasi_pulang ?: 'Tidak ada catatan.' }}
+                    </p>
+                </div>
+
+            @endif
+
+        </div>
+
+    @else
+
+        <div class="rounded-xl bg-gray-50 border border-gray-200 p-5">
+            <p class="text-sm text-gray-600">
+                Peserta belum melakukan presensi pulang.
+            </p>
+        </div>
+
+    @endif
+
+</div>
+
+
+                {{-- Ubah Status --}}
+<div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+        <div>
+            <h3 class="text-lg font-bold text-gray-900">
+                Status Presensi
+            </h3>
+
+            <p class="text-sm text-gray-500 mt-1">
+                Admin dapat memperbarui status kehadiran intern.
+            </p>
+        </div>
+
+        <form
+            method="POST"
+            action="{{ route('admin.absensi.update-status', $absensi) }}"
+            class="flex flex-col sm:flex-row gap-3"
+        >
+            @csrf
+            @method('PUT')
+
+            <select
+                name="status"
+                class="rounded-xl border-gray-300 text-sm font-medium focus:border-gray-900 focus:ring-gray-900"
+            >
+                <option value="hadir" @selected($absensi->status === 'hadir')>
+                    Hadir
+                </option>
+
+                <option value="terlambat" @selected($absensi->status === 'terlambat')>
+                    Terlambat
+                </option>
+
+                <option value="izin" @selected($absensi->status === 'izin')>
+                    Izin
+                </option>
+
+                <option value="tidak_hadir" @selected($absensi->status === 'tidak_hadir')>
+                    Tidak Hadir
+                </option>
+            </select>
+
+            <button
+                type="submit"
+                class="inline-flex items-center justify-center px-5 py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-800 transition"
+            >
+                Simpan Status
+            </button>
+        </form>
+
+    </div>
+
+</div>
+
+                {{-- Lokasi --}}
+<div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+
+    <h3 class="text-lg font-bold text-gray-900">
+        Lokasi Presensi
+    </h3>
+
+    <p class="text-sm text-gray-500 mt-1 mb-5">
+        Lokasi saat presensi dilakukan.
+    </p>
+
+    <div class="rounded-2xl border border-gray-200 bg-gray-50 p-5">
+
+        <div class="flex items-start gap-4">
+
+            <div class="flex-shrink-0 w-11 h-11 rounded-xl bg-red-100 flex items-center justify-center">
+                <span class="text-xl">📍</span>
+            </div>
+
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Lokasi Magang
+                </p>
+
+                <p class="mt-1 text-base font-bold text-gray-900">
+                    IMPro Digital
+                </p>
+
+                <p class="mt-1 text-sm leading-6 text-gray-600">
+                    Taman Bandara Regency Blok F4, Upek-Upek, Asrikaton,
+                    Kec. Pakis, Kabupaten Malang, Jawa Timur 65154
+                </p>
+            </div>
+
+        </div>
+
+        @if ($absensi->latitude && $absensi->longitude)
+            <a
+                href="https://www.google.com/maps?q={{ $absensi->latitude }},{{ $absensi->longitude }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-5 inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-800 transition"
+            >
+                📍 Lihat di Google Maps
+            </a>
+        @else
+            <div class="mt-5 rounded-xl bg-white border border-gray-200 px-4 py-3">
+                <p class="text-sm text-gray-500 text-center">
+                    Tidak ada data lokasi untuk presensi ini.
+                </p>
+            </div>
+        @endif
+
+    </div>
+
+            </div>
+
+            {{-- Tombol bawah --}}
+            <div class="mt-6 flex justify-end">
+                <a
+                    href="{{ route('admin.absensi.index') }}"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-gray-300 text-gray-700 text-sm font-semibold rounded-xl hover:bg-gray-50 transition"
+                >
+                    ← Kembali ke Presensi
+                </a>
+            </div>
+
+        </div>
+    </div>
+</x-app-layout>

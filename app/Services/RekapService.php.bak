@@ -1,0 +1,176 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Absensi;
+use App\Models\Jadwal;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+
+class RekapService
+{
+    /**
+     * Menghitung jadwal yang seharusnya, sudah selesai,
+     * belum absen, dan masih akan datang.
+     */
+    public function hitungRekapJadwal(
+        string $tanggalMulai,
+        string $tanggalSelesai,
+        ?int $userId = null
+    ): Collection {
+        $mulai = Carbon::parse($tanggalMulai)->startOfDay();
+        $selesai = Carbon::parse($tanggalSelesai)->startOfDay();
+
+        $internQuery = User::where('peran', 'intern');
+
+        if ($userId) {
+            $internQuery->where('id', $userId);
+        }
+
+        $intern = $internQuery
+            ->orderBy('name')
+            ->get();
+
+        $jadwal = Jadwal::orderBy('jam_mulai')
+            ->get();
+
+        $sekarang = now();
+
+        $hasil = collect();
+
+        foreach ($intern as $user) {
+
+            $jumlahJadwal = 0;
+            $jumlahJadwalSelesai = 0;
+            $jumlahBelumAbsen = 0;
+            $jumlahJadwalMendatang = 0;
+
+            $tanggal = $mulai->copy();
+
+            while ($tanggal->lte($selesai)) {
+
+                $hari = $this->namaHariIndonesia(
+                    $tanggal->dayOfWeek
+                );
+
+                $jadwalHariIni = $jadwal
+                    ->where('hari', $hari);
+
+                foreach ($jadwalHariIni as $itemJadwal) {
+
+                    $jumlahJadwal++;
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Tentukan waktu selesai shift
+                    |--------------------------------------------------------------------------
+                    */
+
+                    $waktuSelesai = Carbon::parse(
+                        $tanggal->format('Y-m-d') .
+                        ' ' .
+                        $itemJadwal->jam_selesai
+                    );
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Cek apakah jadwal sudah selesai
+                    |--------------------------------------------------------------------------
+                    */
+
+                    if ($waktuSelesai->lte($sekarang)) {
+
+                        $jumlahJadwalSelesai++;
+
+                        /*
+                        |--------------------------------------------------------------------------
+                        | Cek apakah sudah ada data absensi
+                        |--------------------------------------------------------------------------
+                        */
+
+                        $sudahAdaAbsensi = Absensi::where('user_id', $user->id)
+                            ->where('jadwal_id', $itemJadwal->id)
+                            ->whereDate('tanggal', $tanggal->format('Y-m-d'))
+                            ->exists();
+
+                        if (!$sudahAdaAbsensi) {
+                            $jumlahBelumAbsen++;
+                        }
+
+                    } else {
+
+                        /*
+                        |--------------------------------------------------------------------------
+                        | Jadwal belum selesai / masih akan datang
+                        |--------------------------------------------------------------------------
+                        */
+
+                        $jumlahJadwalMendatang++;
+                    }
+                }
+
+                $tanggal->addDay();
+            }
+
+            $hasil->push([
+                'user' => $user,
+                'jumlah_jadwal' => $jumlahJadwal,
+                'jumlah_jadwal_selesai' => $jumlahJadwalSelesai,
+                'jumlah_belum_absen' => $jumlahBelumAbsen,
+                'jumlah_jadwal_mendatang' => $jumlahJadwalMendatang,
+            ]);
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Menghitung jumlah seluruh jadwal dalam periode.
+     */
+    public function jumlahJadwalIntern(
+        string $tanggalMulai,
+        string $tanggalSelesai,
+        ?int $userId = null
+    ): int {
+        $mulai = Carbon::parse($tanggalMulai)->startOfDay();
+        $selesai = Carbon::parse($tanggalSelesai)->startOfDay();
+
+        $jadwal = Jadwal::get();
+
+        $jumlah = 0;
+
+        $tanggal = $mulai->copy();
+
+        while ($tanggal->lte($selesai)) {
+
+            $hari = $this->namaHariIndonesia(
+                $tanggal->dayOfWeek
+            );
+
+            $jumlah += $jadwal
+                ->where('hari', $hari)
+                ->count();
+
+            $tanggal->addDay();
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * Mengubah angka hari Carbon menjadi nama hari Indonesia.
+     */
+    private function namaHariIndonesia(int $hari): string
+    {
+        return match ($hari) {
+            0 => 'Minggu',
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+        };
+    }
+}

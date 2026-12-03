@@ -1,0 +1,404 @@
+<x-app-layout>
+
+    <x-slot name="header">
+
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800">
+                Presensi Intern
+            </h2>
+
+            <p class="text-sm text-gray-500 mt-1">
+                Kelola dan pantau seluruh data presensi peserta magang.
+            </p>
+        </div>
+
+    </x-slot>
+
+
+    <div class="py-8 bg-gray-50 min-h-[calc(100vh-65px)]">
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            {{-- FILTER --}}
+            <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 mb-6">
+
+                <form
+                    method="GET"
+                    action="{{ route('admin.absensi.index') }}"
+                    class="grid grid-cols-1 md:grid-cols-4 gap-4"
+                >
+
+                    {{-- Tanggal --}}
+                    <div>
+
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Tanggal
+                        </label>
+
+                        <input
+                            type="date"
+                            name="tanggal"
+                            value="{{ request('tanggal') }}"
+                            class="w-full rounded-xl border-gray-300 focus:border-gray-900 focus:ring-gray-900"
+                        >
+
+                    </div>
+
+
+                    {{-- Intern --}}
+                    <div>
+
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Intern
+                        </label>
+
+                        <select
+                            name="user_id"
+                            class="w-full rounded-xl border-gray-300 focus:border-gray-900 focus:ring-gray-900"
+                        >
+
+                            <option value="">
+                                Semua Intern
+                            </option>
+
+                            @foreach ($intern as $user)
+
+                                <option
+                                    value="{{ $user->id }}"
+                                    @selected(request('user_id') == $user->id)
+                                >
+                                    {{ $user->name }}
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                    </div>
+
+
+                    {{-- Status --}}
+                    <div>
+
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Status
+                        </label>
+
+                        <select
+                            name="status"
+                            class="w-full rounded-xl border-gray-300 focus:border-gray-900 focus:ring-gray-900"
+                        >
+
+                            <option value="">
+                                Semua Status
+                            </option>
+
+                            <option
+                                value="hadir"
+                                @selected(request('status') === 'hadir')
+                            >
+                                Hadir
+                            </option>
+
+                            <option
+                                value="terlambat"
+                                @selected(request('status') === 'terlambat')
+                            >
+                                Terlambat
+                            </option>
+
+                            <option
+                                value="izin"
+                                @selected(request('status') === 'izin')
+                            >
+                                Izin
+                            </option>
+
+                            <option
+                                value="tidak_hadir"
+                                @selected(request('status') === 'tidak_hadir')
+                            >
+                                Tidak Hadir
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    {{-- Tombol --}}
+                    <div class="flex items-end gap-2">
+
+                        <button
+                            type="submit"
+                            class="flex-1 px-5 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition"
+                        >
+                            Filter
+                        </button>
+
+                        <a
+                            href="{{ route('admin.absensi.index') }}"
+                            class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-50 transition"
+                        >
+                            Reset
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            {{-- TABEL --}}
+            <div class="px-6 py-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+    <div>
+        <h3 class="font-semibold text-gray-900">
+            Daftar Presensi
+        </h3>
+
+        <p class="text-sm text-gray-500 mt-1">
+            Menampilkan {{ $absensi->count() }} data presensi.
+        </p>
+    </div>
+
+    <a
+        href="{{ route('admin.absensi.create') }}"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition"
+    >
+        <span class="text-lg leading-none">+</span>
+        Tambah Presensi
+    </a>
+
+</div>
+
+
+                <div class="overflow-x-auto">
+
+                    <table class="w-full text-sm">
+
+                        <thead class="bg-gray-50 border-b border-gray-200">
+
+                            <tr>
+
+                                <th class="px-6 py-4 text-left font-semibold text-gray-600">
+                                    Intern
+                                </th>
+
+                                <th class="px-6 py-4 text-left font-semibold text-gray-600">
+                                    Tanggal
+                                </th>
+
+                                <th class="px-6 py-4 text-left font-semibold text-gray-600">
+                                    Shift
+                                </th>
+
+                                <th class="px-6 py-4 text-left font-semibold text-gray-600">
+                                    Jam Masuk
+                                </th>
+
+                                <th class="px-6 py-4 text-left font-semibold text-gray-600">
+                                    Status
+                                </th>
+
+                                <th class="px-6 py-4 text-left font-semibold text-gray-600">
+                                    Keterlambatan
+                                </th>
+
+                                <th class="px-6 py-4 text-right font-semibold text-gray-600">
+                                    Aksi
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody class="divide-y divide-gray-100">
+
+                            @forelse ($absensi as $item)
+
+                                <tr class="hover:bg-gray-50 transition">
+
+                                    {{-- Intern --}}
+                                    <td class="px-6 py-4">
+
+                                        <div class="flex items-center gap-3">
+
+                                            @if ($item->user?->foto)
+
+                                                <img
+                                                    src="{{ asset('storage/' . $item->user->foto) }}"
+                                                    class="w-10 h-10 rounded-xl object-cover border border-gray-200"
+                                                    alt="{{ $item->user->name }}"
+                                                >
+
+                                            @else
+
+                                                <div class="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center font-bold">
+                                                    {{ strtoupper(substr($item->user?->name ?? '?', 0, 1)) }}
+                                                </div>
+
+                                            @endif
+
+                                            <div>
+
+                                                <p class="font-semibold text-gray-900">
+                                                    {{ $item->user?->name ?? '-' }}
+                                                </p>
+
+                                                <p class="text-xs text-gray-400">
+                                                    {{ $item->user?->email ?? '-' }}
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                    </td>
+
+
+                                    {{-- Tanggal --}}
+                                    <td class="px-6 py-4 text-gray-700">
+
+                                        {{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('d F Y') }}
+
+                                    </td>
+
+
+                                    {{-- Shift --}}
+                                    <td class="px-6 py-4">
+
+                                        <p class="font-medium text-gray-800">
+                                            {{ $item->jadwal?->shift ?? '-' }}
+                                        </p>
+
+                                        @if ($item->jadwal)
+
+                                            <p class="text-xs text-gray-400 mt-1">
+                                                {{ $item->jadwal->jam_mulai }}
+                                                -
+                                                {{ $item->jadwal->jam_selesai }}
+                                            </p>
+
+                                        @endif
+
+                                    </td>
+
+
+                                    {{-- Jam --}}
+                                    <td class="px-6 py-4 font-semibold text-gray-800">
+
+                                        {{ $item->jam_masuk }}
+
+                                    </td>
+
+
+                                    {{-- Status --}}
+                                    <td class="px-6 py-4">
+
+                                        @if ($item->status === 'hadir')
+
+                                            <span class="inline-flex px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
+                                                Hadir
+                                            </span>
+
+                                        @elseif ($item->status === 'terlambat')
+
+                                            <span class="inline-flex px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">
+                                                Terlambat
+                                            </span>
+
+                                        @elseif ($item->status === 'izin')
+
+                                            <span class="inline-flex px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
+                                                Izin
+                                            </span>
+
+                                        @elseif ($item->status === 'tidak_hadir')
+
+                                            <span class="inline-flex px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">
+                                                Tidak Hadir
+                                            </span>
+
+                                        @else
+
+                                            <span class="inline-flex px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">
+                                                {{ $item->status }}
+                                            </span>
+
+                                        @endif
+
+                                    </td>
+
+
+                                    {{-- Keterlambatan --}}
+                                    <td class="px-6 py-4">
+
+                                        @if ($item->status === 'terlambat')
+
+                                            <span class="font-semibold text-red-600">
+                                                {{ $item->menit_terlambat }} menit
+                                            </span>
+
+                                        @else
+
+                                            <span class="text-gray-400">
+                                                -
+                                            </span>
+
+                                        @endif
+
+                                    </td>
+
+                                    {{-- Aksi --}}
+                                    <td class="px-6 py-4 text-right">
+
+                                        <a
+                                            href="{{ route('admin.absensi.show', $item) }}"
+                                            class="inline-flex items-center justify-center px-4 py-2 bg-gray-900 text-white rounded-lg text-xs font-semibold hover:bg-gray-800 transition"
+                                        >
+                                            Detail
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            @empty
+
+                                <tr>
+
+                                    <td
+                                        colspan="7"
+                                        class="px-6 py-12 text-center"
+                                    >
+
+                                        <p class="text-gray-500 font-medium">
+                                            Belum ada data presensi.
+                                        </p>
+
+                                        <p class="text-sm text-gray-400 mt-1">
+                                            Data presensi intern akan muncul di sini.
+                                        </p>
+
+                                    </td>
+
+                                </tr>
+
+                            @endforelse
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</x-app-layout>

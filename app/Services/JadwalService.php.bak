@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Jadwal;
+use App\Models\JadwalIntern;
+use Carbon\Carbon;
+
+class JadwalService
+{
+    /**
+     * Mencari jadwal aktif berdasarkan penugasan intern.
+     */
+    public function cariJadwalAktif(
+        int $userId,
+        ?Carbon $waktu = null
+    ): ?Jadwal {
+        $waktu = $waktu ?? now();
+
+        $hari = $this->namaHariIndonesia(
+            $waktu->dayOfWeek
+        );
+
+        $jamSekarang = $waktu->format('H:i:s');
+
+        // Ambil penugasan intern untuk tanggal hari ini.
+        $penugasan = JadwalIntern::query()
+            ->with('jadwal')
+            ->where('user_id', $userId)
+            ->whereDate('tanggal', $waktu->toDateString())
+            ->first();
+
+        // Jika tidak ada penugasan, hentikan pencarian.
+        if (!$penugasan || !$penugasan->jadwal) {
+            return null;
+        }
+
+        $jadwal = $penugasan->jadwal;
+
+        // Pastikan hari jadwal sesuai tanggal penugasan.
+        if ($jadwal->hari !== $hari) {
+            return null;
+        }
+
+        // Presensi dibuka satu jam sebelum shift.
+        $jamBuka = Carbon::parse($jadwal->jam_mulai)
+            ->subHour()
+            ->format('H:i:s');
+
+        if (
+            $jamSekarang >= $jamBuka &&
+            $jamSekarang <= $jadwal->jam_selesai
+        ) {
+            return $jadwal;
+        }
+
+        return null;
+    }
+
+    /**
+     * Menghitung keterlambatan intern.
+     */
+    public function hitungKeterlambatan(
+        Jadwal $jadwal,
+        ?Carbon $waktu = null
+    ): array {
+        $waktu = $waktu ?? now();
+
+        $jamMulai = Carbon::parse(
+            $waktu->format('Y-m-d') . ' ' . $jadwal->jam_mulai
+        );
+
+        if ($waktu->lessThanOrEqualTo($jamMulai)) {
+            return [
+                'menit_terlambat' => 0,
+                'status' => 'hadir',
+            ];
+        }
+
+        $menitTerlambat = $jamMulai->diffInMinutes($waktu);
+
+        return [
+            'menit_terlambat' => $menitTerlambat,
+            'status' => 'terlambat',
+        ];
+    }
+
+    /**
+     * Mengubah angka hari menjadi nama hari Indonesia.
+     */
+    private function namaHariIndonesia(int $hari): string
+    {
+        return match ($hari) {
+            0 => 'Minggu',
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu',
+        };
+    }
+}
